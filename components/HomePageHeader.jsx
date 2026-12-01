@@ -4,11 +4,108 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { navGroups, navHighlight } from "@/data/siteNav";
+import { FaWhatsapp } from "react-icons/fa";
+import { navGroups, navHighlight, groupLinks } from "@/data/siteNav";
 import { project } from "@/data/project";
 import logo from "../assets/logo.webp";
+import megaPromo from "../assets/riverine-hero.webp";
 
 const CLOSED = { id: null, path: null };
+
+const waHref = `https://wa.me/${project.whatsapp}?text=${encodeURIComponent(
+  "Hi, I am interested in Embassy Riverine villas at Embassy Origins, North Bangalore. I have a question about the project."
+)}`;
+
+const Arrow = ({ className = "" }) => (
+  <svg width="11" height="11" viewBox="0 0 11 11" fill="none" aria-hidden="true" className={className}>
+    <path d="M1.5 5.5h8M6 2l3.5 3.5L6 9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/**
+ * The FAQ mega menu: one column of questions per topic (CSS columns balance
+ * the six topics into three), a promo card with a WhatsApp CTA on wide
+ * screens, and the link to the /faqs hub. It spans the header's full width.
+ */
+function MegaPanel({ group, open, isActive, panelId }) {
+  // The closed panel is only invisible, so a photo in it would download on
+  // every page; mount it the first time the menu opens, then keep it.
+  const [primed, setPrimed] = useState(open);
+  if (open && !primed) setPrimed(true);
+
+  const linkCls = (href) =>
+    `block rounded px-2 -mx-2 py-1.5 text-[13px] font-medium leading-snug transition-colors ${
+      isActive(href)
+        ? "text-[#A8822E] bg-[rgba(200,162,74,0.1)]"
+        : "text-[#3d4f49] hover:text-[#A8822E] hover:bg-[#F6F2E8] focus-visible:bg-[#F6F2E8]"
+    }`;
+
+  return (
+    <div
+      id={panelId}
+      className="bg-white border-t border-[rgba(200,162,74,0.25)] shadow-[0_28px_50px_-24px_rgba(18,48,42,0.5)]"
+    >
+      <div className="max-w-7xl mx-auto px-4 lg:px-8 py-6 grid gap-8 xl:grid-cols-[minmax(0,1fr)_270px] max-h-[calc(100svh-150px)] overflow-y-auto overscroll-contain">
+        <div className="columns-3 gap-8">
+          {group.sections.map((section) => (
+            <div key={section.id} className="break-inside-avoid mb-5">
+              <p className="mb-1.5 pb-2 border-b border-[#efe7d6] text-[11px] font-bold uppercase tracking-[0.18em] text-[#A8822E]">
+                {section.label}
+              </p>
+              <ul>
+                {section.items.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={isActive(item.href) ? "page" : undefined}
+                      className={linkCls(item.href)}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <div className="relative hidden xl:flex flex-col justify-end overflow-hidden rounded-lg min-h-[300px] bg-[#12302a] text-white">
+          {primed ? <Image src={megaPromo} alt="" fill sizes="270px" className="object-cover" /> : null}
+          <div aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-[#0b1f1a] via-[#0b1f1a]/75 to-[#0b1f1a]/10" />
+          <div className="relative p-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#E3C77E] mb-1.5">Still have a question?</p>
+            <p className="text-[15px] font-bold leading-snug">
+              Ask the sales team on WhatsApp or call <span className="whitespace-nowrap">{project.phone}</span>
+            </p>
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 rounded bg-[#25D366] hover:bg-[#1ebe57] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-colors"
+            >
+              <FaWhatsapp className="text-sm" aria-hidden="true" />
+              WhatsApp Us
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-[#efe7d6] bg-[#FAF8F3]">
+        <div className="max-w-7xl mx-auto px-4 lg:px-8 py-3 flex items-center justify-between gap-4">
+          <p className="text-[12px] text-gray-500">Straight answers to the questions buyers ask most, grouped by topic.</p>
+          <Link
+            href={group.all.href}
+            aria-current={isActive(group.all.href) ? "page" : undefined}
+            className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#A8822E] hover:text-[#8F6E15] whitespace-nowrap transition-colors"
+          >
+            {group.all.label}
+            <Arrow />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const Chevron = ({ open, className = "" }) => (
   <svg
@@ -28,10 +125,12 @@ function NavDropdown({ group, open, active, isActive, onOpen, onClose, onToggle,
   const triggerRef = useRef(null);
   const pointerType = useRef("");
   const panelId = `nav-panel-${group.id}`;
+  // A mega menu is positioned against the fixed header, so it spans its width.
+  const mega = Boolean(group.sections);
 
   return (
     <div
-      className="relative h-full flex items-center"
+      className={`${mega ? "" : "relative "}h-full flex items-center`}
       onPointerEnter={(e) => e.pointerType === "mouse" && onOpen()}
       onPointerLeave={(e) => e.pointerType === "mouse" && onHoverEnd()}
       onBlur={(e) => {
@@ -70,9 +169,13 @@ function NavDropdown({ group, open, active, isActive, onOpen, onClose, onToggle,
 
       {/* pt-2 bridges the gap so the pointer can travel into the panel */}
       <div
-        className={`absolute left-0 top-full pt-2 z-50 transition-[opacity,transform,visibility] duration-200
+        className={`absolute top-full z-50 transition-[opacity,transform,visibility] duration-200
+          ${mega ? "inset-x-0" : "left-0 pt-2"}
           ${open ? "visible opacity-100 translate-y-0" : "invisible opacity-0 -translate-y-1 pointer-events-none"}`}
       >
+        {mega ? (
+          <MegaPanel group={group} open={open} isActive={isActive} panelId={panelId} />
+        ) : (
         <ul
           id={panelId}
           className="w-max min-w-[240px] bg-white rounded-lg border border-[rgba(200,162,74,0.25)] border-t-2 border-t-[#C8A24A]
@@ -105,6 +208,7 @@ function NavDropdown({ group, open, active, isActive, onOpen, onClose, onToggle,
             </li>
           ))}
         </ul>
+        )}
       </div>
     </div>
   );
@@ -121,6 +225,8 @@ export default function HomePageHeader() {
   const openMenu = menu.path === pathname ? menu.id : null;
 
   const [expanded, setExpanded] = useState(null);
+  // the open topic inside a mega menu group (the FAQs) in the drawer
+  const [expandedSection, setExpandedSection] = useState(null);
   const [scrolled, setScrolled] = useState(false);
 
   const navRef = useRef(null);
@@ -133,7 +239,8 @@ export default function HomePageHeader() {
     if (base === "/") return pathname === "/";
     return pathname === base || pathname.startsWith(`${base}/`);
   };
-  const groupActive = (group) => group.items.some((item) => isActive(item.href));
+  const groupActive = (group) => groupLinks(group).some((item) => isActive(item.href));
+  const sectionActive = (section) => section.items.some((item) => isActive(item.href));
 
   const openDropdown = (id) => {
     clearTimeout(closeTimer.current);
@@ -151,6 +258,7 @@ export default function HomePageHeader() {
   const openDrawer = () => {
     const current = navGroups.find(groupActive);
     setExpanded(current ? current.id : null);
+    setExpandedSection(current?.sections?.find(sectionActive)?.id ?? null);
     setDrawerPath(pathname);
   };
   const closeDrawer = () => setDrawerPath(null);
@@ -221,7 +329,7 @@ export default function HomePageHeader() {
             />
           </Link>
 
-          {/* Desktop nav — three dropdowns and the 5 BHK pill */}
+          {/* Desktop nav — the dropdowns (FAQs is a mega menu) and the 5 BHK pill */}
           <nav
             ref={navRef}
             className="hidden lg:flex items-center flex-1 min-w-0 px-2 xl:px-4 gap-0.5 xl:gap-1 font-sans"
@@ -366,25 +474,90 @@ export default function HomePageHeader() {
                   inert={!isOpen}
                   className={`grid transition-[grid-template-rows] duration-300 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
                 >
-                  <ul className="min-h-0 overflow-hidden">
-                    {group.items.map((item) => (
-                      <li key={item.href}>
+                  {group.sections ? (
+                    // a mega menu: its topics are a second level of dropdowns
+                    <ul className="min-h-0 overflow-hidden">
+                      {group.sections.map((section) => {
+                        const sectionOpen = expandedSection === section.id;
+                        const sectionPanelId = `drawer-panel-${group.id}-${section.id}`;
+                        return (
+                          <li key={section.id}>
+                            <button
+                              type="button"
+                              aria-expanded={sectionOpen}
+                              aria-controls={sectionPanelId}
+                              onClick={() => setExpandedSection(sectionOpen ? null : section.id)}
+                              className={`w-full flex items-center justify-between gap-3 pl-9 pr-6 py-2.5 text-[14px] font-semibold transition-colors ${
+                                sectionActive(section) || sectionOpen ? "text-[#A8822E]" : "text-[#4a5a54] hover:text-[#A8822E]"
+                              }`}
+                            >
+                              <span>
+                                {section.label}
+                                <span className="ml-1.5 text-[12px] font-medium text-[#9aa8a2]">{section.items.length}</span>
+                              </span>
+                              <Chevron open={sectionOpen} className="w-2.5 h-2.5" />
+                            </button>
+                            <div
+                              id={sectionPanelId}
+                              inert={!sectionOpen}
+                              className={`grid transition-[grid-template-rows] duration-300 ${sectionOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+                            >
+                              <ul className="min-h-0 overflow-hidden border-l-2 border-[rgba(200,162,74,0.35)] ml-9">
+                                {section.items.map((item) => (
+                                  <li key={item.href}>
+                                    <Link
+                                      href={item.href}
+                                      onClick={closeDrawer}
+                                      aria-current={isActive(item.href) ? "page" : undefined}
+                                      className={`block pl-4 pr-6 py-2 text-[13.5px] font-medium leading-snug transition-colors ${
+                                        isActive(item.href)
+                                          ? "text-[#A8822E] bg-[rgba(200,162,74,0.07)]"
+                                          : "text-[#4a5a54] hover:text-[#A8822E]"
+                                      }`}
+                                    >
+                                      {item.label}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </li>
+                        );
+                      })}
+                      <li>
                         <Link
-                          href={item.href}
+                          href={group.all.href}
                           onClick={closeDrawer}
-                          aria-current={isActive(item.href) ? "page" : undefined}
-                          className={`block pl-9 pr-6 py-2.5 text-[14px] font-semibold transition-colors ${
-                            isActive(item.href)
-                              ? "text-[#A8822E] bg-[rgba(200,162,74,0.07)]"
-                              : "text-[#4a5a54] hover:text-[#A8822E]"
-                          }`}
+                          aria-current={isActive(group.all.href) ? "page" : undefined}
+                          className="flex items-center gap-1.5 pl-9 pr-6 py-2.5 text-[13px] font-bold uppercase tracking-[0.12em] text-[#A8822E]"
                         >
-                          {item.label}
+                          {group.all.label}
+                          <Arrow />
                         </Link>
                       </li>
-                    ))}
-                    <li aria-hidden="true" className="h-2" />
-                  </ul>
+                      <li aria-hidden="true" className="h-2" />
+                    </ul>
+                  ) : (
+                    <ul className="min-h-0 overflow-hidden">
+                      {group.items.map((item) => (
+                        <li key={item.href}>
+                          <Link
+                            href={item.href}
+                            onClick={closeDrawer}
+                            aria-current={isActive(item.href) ? "page" : undefined}
+                            className={`block pl-9 pr-6 py-2.5 text-[14px] font-semibold transition-colors ${
+                              isActive(item.href)
+                                ? "text-[#A8822E] bg-[rgba(200,162,74,0.07)]"
+                                : "text-[#4a5a54] hover:text-[#A8822E]"
+                            }`}
+                          >
+                            {item.label}
+                          </Link>
+                        </li>
+                      ))}
+                      <li aria-hidden="true" className="h-2" />
+                    </ul>
+                  )}
                 </div>
               </div>
             );
