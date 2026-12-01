@@ -1,7 +1,13 @@
+import { FAQ_HUB, faqEntries, faqHref, faqsByCategory } from "./faqs";
+
 /**
- * Primary navigation, grouped into the three header dropdowns.
+ * Primary navigation, grouped into the header dropdowns.
  * The desktop header renders each group as a dropdown; the mobile drawer
  * renders the same groups as collapsible sections.
+ *
+ * A group with `sections` instead of `items` is a mega menu: the FAQs, one
+ * column of questions per topic, plus `all`, the link to the /faqs hub. The
+ * drawer and the footer show its topics as nested dropdowns.
  */
 export const navGroups = [
   {
@@ -15,6 +21,16 @@ export const navGroups = [
       { label: "Amenities", href: "/amenities" },
       { label: "Location & Connectivity", href: "/location-connectivity" },
     ],
+  },
+  {
+    id: "faqs",
+    label: "FAQs",
+    sections: faqsByCategory.map((category) => ({
+      id: category.id,
+      label: category.label,
+      items: category.entries.map((entry) => ({ label: entry.nav, href: faqHref(entry.slug) })),
+    })),
+    all: { label: `All ${faqEntries.length} questions`, href: FAQ_HUB },
   },
   {
     id: "insights",
@@ -40,6 +56,16 @@ export const navGroups = [
   },
 ];
 
+/** Every link in a group: its items, or a mega menu's questions and hub link. */
+export function groupLinks(group) {
+  return group.sections
+    ? [...group.sections.flatMap((section) => section.items), group.all]
+    : group.items;
+}
+
+/** The FAQ mega menu, which the footer renders as one dropdown per topic. */
+export const faqNavGroup = navGroups.find((group) => group.id === "faqs");
+
 /**
  * Scarcity pill shown beside the dropdowns. `short` is the desktop label,
  * `label` the mobile drawer one.
@@ -50,7 +76,8 @@ export const navHighlight = {
   href: "/villas-configurations#5bhk",
 };
 
+/** The footer's quick links. The FAQs have their own dropdowns there instead. */
 export const footerNavLinks = [
   { label: "Home", href: "/" },
-  ...navGroups.flatMap((group) => group.items),
+  ...navGroups.filter((group) => !group.sections).flatMap((group) => group.items),
 ];

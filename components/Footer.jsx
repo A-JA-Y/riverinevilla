@@ -1,9 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
-import { footerNavLinks } from "@/data/siteNav";
+import { footerNavLinks, faqNavGroup } from "@/data/siteNav";
 import { project, rera } from "@/data/project";
 import logoLight from "@/assets/logo-light.webp";
 import ProjectNetwork from "@/components/ProjectNetwork";
+import FooterFaqMenu from "@/components/FooterFaqMenu";
 import RegulatoryLogos from "@/components/RegulatoryLogos";
 
 export default function Footer() {
@@ -95,6 +96,9 @@ export default function Footer() {
             <p className="text-white/40 text-[11px]">Site visits, seven days a week</p>
           </div>
         </div>
+
+        {/* The FAQ pages, one dropdown per topic */}
+        <FooterFaqMenu group={faqNavGroup} />
 
         {/* Sister project websites */}
         <ProjectNetwork
